@@ -15,14 +15,14 @@ Ainda sim é possível executar o script com o parâmetro `comandos` para imprim
 ```bash
 cd ~/restic
 venv/bin/python3 backup.py comandos
-```
 
-```bash
-UNLOCK: restic unlock --repo /mnt/HDD/restic
-BACKUP: restic backup --repo /mnt/HDD/restic --files-from /home/USER/restic/include_list.txt --exclude-file /home/USER/restic/exclude_list.txt --exclude-caches --tag python
-FORGET: restic forget --repo /mnt/HDD/restic --keep-last 10 --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --keep-yearly 1 --keep-tag keep --prune 
-CHECK:  restic check --repo /mnt/HDD/restic --read-data-subset=10%
-STATS:  restic stats --repo /mnt/HDD/restic --mode raw-data
+PRE_BACKUP:  mount /mnt/HDD
+UNLOCK:      restic unlock --repo /mnt/HDD/restic
+BACKUP:      restic backup --repo /mnt/HDD/restic --files-from /home/USER/restic/include_list.txt --exclude-file /home/USER/restic/exclude_list.txt --exclude-caches --tag python
+FORGET:      restic forget --repo /mnt/HDD/restic --keep-last 10 --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --keep-yearly 1 --keep-tag keep --prune
+CHECK:       restic check --repo /mnt/HDD/restic --read-data-subset=10%
+STATS:       restic stats --repo /mnt/HDD/restic --mode raw-data
+POST_BACKUP: umount /mnt/HDD
 ```
 
 ## Configurando
@@ -69,19 +69,27 @@ sudo chmod 744 backup.py
 Edite os arquivos de inclusão e exclusão de acordo com a documentação do [restic](https://restic.readthedocs.io/en/stable/040_backup.html#excluding-files) e o arquivo de variáveis de ambiente de acordo com o exemplo abaixo:
 
 ```dotenv
+# Informações secretas do usuário
 RESTIC_PASSWORD="senha123"
 DISCORD_WEBHOOK="https://discord.com/api/webhooks/██████████/██████████"
 DISCORD_USER="<@██████████████████>"
 
+# Local do repositório restic
 BACKUP_REPO="/mnt/HDD/restic"
 INCLUDE_LIST="/home/USER/restic/include_list.txt"
 EXCLUDE_LIST="/home/USER/restic/exclude_list.txt"
 
+# Argumentos extras para os comandos do restic
 BACKUP_EXTRA_ARGS="--exclude-caches --tag python"
 FORGET_EXTRA_ARGS=""
 CHECK_EXTRA_ARGS="--read-data-subset=10%"
 STATS_EXTRA_ARGS="--mode raw-data"
 
+# Comando executados antes e depois do backup
+PRE_BACKUP="mount /mnt/HDD"
+POST_BACKUP="umount /mnt/HDD"
+
+# Parâmetros de retenção
 KEEP_LAST="10"
 KEEP_DAILY="7"
 KEEP_WEEKLY="4"
