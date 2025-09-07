@@ -68,7 +68,12 @@ def send_to_discord(timings, output, stats_output):
 
 
     # Algo deu errado e portanto dê um ping para chamar a atenção do usuário
-    if DISCORD_USER and (stats_output["stderr"] or not (output["backup"]["status"] == "SUCESSO" and output["forget"]["status"] == "SUCESSO" and output["check"]["status"] == "SUCESSO")):
+    if DISCORD_USER and (stats_output["stderr"] or not (
+        output["unlock"]["status"] == "SUCESSO" and
+        output["backup"]["status"] == "SUCESSO" and
+        output["forget"]["status"] == "SUCESSO" and
+        output["check"]["status"] == "SUCESSO"
+    )):
         webhook.set_content(f"Chamando {DISCORD_USER} para investigar!!!")
 
 
@@ -126,6 +131,8 @@ def run_command(command, env=None):
 
 def main():
     # Comandos a serem utilizados
+    unlock_command = ["restic", "unlock", "--repo", BACKUP_REPO]
+
     backup_command = [
         "restic", "backup", "--repo", BACKUP_REPO,
         "--files-from", INCLUDE_LIST,
@@ -162,6 +169,7 @@ def main():
 
 
     output = {
+        "unlock": {"status": "IGNORADO", "command": unlock_command, "text": { "stdout": "", "stderr": ""}},
         "backup": {"status": "IGNORADO", "command": backup_command, "text": { "stdout": "", "stderr": ""}},
         "forget": {"status": "IGNORADO", "command": forget_command, "text": { "stdout": "", "stderr": ""}},
         "check": {"status": "IGNORADO", "command": check_command, "text": { "stdout": "", "stderr": ""}}
@@ -169,6 +177,7 @@ def main():
 
     timings = {
         "start": None,
+        "unlock": None,
         "backup": None,
         "forget": None,
         "check": None,
@@ -193,8 +202,10 @@ def main():
         print(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] Começando backup...")
 
         # Boa prática de desbloquear o repositório no início de uma operação
-        print(f"restic unlock --repo {BACKUP_REPO}")
-        subprocess.run(["restic", "unlock", "--repo", BACKUP_REPO])
+        print(" ".join(unlock_command))
+        timings["unlock"] = time.time()
+        output["unlock"]["text"] = run_command(unlock_command, env=env)
+        output["unlock"]["status"] = "SUCESSO"
 
         print(" ".join(backup_command))
         timings["backup"] = time.time()
