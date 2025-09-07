@@ -56,11 +56,14 @@ mv include_list.example.txt include_list.txt
 mv exclude_list.example.txt exclude_list.txt
 mv .env.example .env
 
-# Serve para garantir que apenas um usuário com acesso root tenha acesso ao conteúdo do arquivo
+# Serve para garantir que apenas um usuário com acesso root
+# tenha acesso ao conteúdo do arquivo e consiga rodar o script
 # Isso é opcional e serve para proteger a senha do repositório
 # Nesse caso será necessário executar o cron job como root
 sudo chown root:root .env
+sudo chown root:root backup.py
 sudo chmod 700 .env
+sudo chmod 744 backup.py
 ```
 
 Edite os arquivos de inclusão e exclusão de acordo com a documentação do [restic](https://restic.readthedocs.io/en/stable/040_backup.html#excluding-files) e o arquivo de variáveis de ambiente de acordo com o exemplo abaixo:
@@ -104,7 +107,7 @@ source venv/bin/activate
 python3 backup.py
 
 # Ou, alternativamente:
-~/restic/venv/bin/python3
+~/restic/venv/bin/python3 backup.py
 ```
 
 ### Automaticamente, usando [cron](https://en.wikipedia.org/wiki/Cron)
@@ -120,9 +123,3 @@ Use o comando `crontab -e` para editar a sua configuração cron e inserir a con
 Ou, se precisar realizar o backup como root, faça a mesma edição, mas utilizando-se da função sudo: `sudo crontab -e`.
 
 No sistema Windows a ferramenta equivalente para automatização desse tipo é o Agendador de Tarefas.
-
-### Planos para o futuro
-
-- [ ] Suportar backups para múltiplos destinos
-- [ ] Suportar backups para destinos em nuvem
-- [ ] Permitir escolher uma lista dos comandos a serem executados
