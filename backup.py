@@ -1,12 +1,18 @@
+import argparse
 import os
 import subprocess
 import sys
 import time
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 from discord_webhook import DiscordEmbed, DiscordWebhook
 from dotenv import load_dotenv
 
+
+parser = argparse.ArgumentParser(description="Realiza backup usando o restic")
+parser.add_argument("env_file", nargs="?", default=None, help="Caminho opcional para o arquivo .env")
+parser.add_argument("--comandos", action="store_true", help="Exibe os comandos que serão utilizados e encerra")
+args = parser.parse_args()
 
 
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -23,7 +29,11 @@ COLORS = {
 
 # Carregando informações do ambiente
 try:
-    load_dotenv()
+    # MARK: env
+    if args.env_file and not os.path.exists(args.env_file):
+        raise FileNotFoundError(f"O arquivo '{args.env_file}' não existe")
+
+    load_dotenv(dotenv_path=args.env_file)
 
     RESTIC_PASSWORD = os.getenv("RESTIC_PASSWORD", "").strip()
     DISCORD_WEBHOOK = os.getenv("DISCORD_WEBHOOK", "").strip()
@@ -56,6 +66,7 @@ except Exception:
 
 # Envia uma mensagem de aviso sobre backup para um webhook do Discord,
 # contendo informações de erros e avisos se necessário
+# MARK: send_to_discord
 def send_to_discord(timings, output, stats_output):
     duration = str(timedelta(seconds=timings["end"] - timings["start"]))
 
@@ -95,15 +106,15 @@ def send_to_discord(timings, output, stats_output):
 
 
 
-    for key, value in output.items():
-        if output[key]["status"] != "SUCESSO" and output[key]["status"] != "INEXISTENTE":
-            embed = DiscordEmbed(title=f"Comando 'restic {key}' finalizado como {output[key]['status']}", color=COLORS[output[key]['status']])
+    for comando in output.keys():
+        if output[comando]["status"] != "SUCESSO" and output[comando]["status"] != "INEXISTENTE":
+            embed = DiscordEmbed(title=f"Comando 'restic {comando}' finalizado como {output[comando]['status']}", color=COLORS[output[comando]['status']])
             embed.set_author(name=WEBHOOK_NAME, url="https://restic.net/", icon_url="https://restic.readthedocs.io/en/latest/_static/logo.png")
 
-            embed.set_description("```" + "\n" + " ".join(output[key]["command"]) + "\n" + output[key]["text"]["stdout"][:1024] + "\n" + output[key]["text"]["stderr"][:1024] + "```")
+            embed.set_description("```" + "\n" + " ".join(output[comando]["command"]) + "\n" + output[comando]["text"]["stdout"][:1024] + "\n" + output[comando]["text"]["stderr"][:1024] + "```")
 
-            if timings[key]:
-                embed.set_timestamp(timings[key])
+            if timings[comando]:
+                embed.set_timestamp(timings[comando])
 
             webhook.add_embed(embed)
 
@@ -112,11 +123,15 @@ def send_to_discord(timings, output, stats_output):
 
 
 # Roda um comando especificado e retorna a saída de stdout e stderr
+# MARK: run_command
 def run_command(command, env=None):
     stdout_lines = []
     stderr_lines = []
 
     process = subprocess.Popen(" ".join(command), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, shell=True, env=env)
+
+    assert process.stdout
+    assert process.stderr
 
     for stdout_line in iter(process.stdout.readline, ""):
         print(stdout_line, end="")
@@ -137,6 +152,7 @@ def run_command(command, env=None):
 
 
 
+# MARK: main
 def main():
     # Comandos a serem utilizados
     pre_backup_command = [PRE_BACKUP]
@@ -168,8 +184,8 @@ def main():
 
 
 
-    # Se for utilizado o parâmetro 'comandos' exibir todos os comandos que o script iria utilizar
-    if len(sys.argv) > 1 and sys.argv[1] == "comandos":
+    # Se for utilizado o parâmetro '--comandos' exibir todos os comandos que o script iria utilizar
+    if args.comandos:
         print("PRE_BACKUP:  " + " ".join(pre_backup_command))
         print("UNLOCK:      " + " ".join(unlock_command))
         print("BACKUP:      " + " ".join(backup_command))
@@ -178,7 +194,7 @@ def main():
         print("STATS:       " + " ".join(stats_command))
         print("POST_BACKUP: " + " ".join(post_backup_command))
 
-        exit(0)
+        sys.exit(0)
 
 
 
@@ -191,7 +207,7 @@ def main():
         "post_backup": {"status": "INEXISTENTE", "command": post_backup_command, "text": { "stdout": "", "stderr": ""}},
     }
 
-    timings = {
+    timings: dict[str, float | None] = {
         "start": None,
         "pre_backup": None,
         "unlock": None,
@@ -219,37 +235,37 @@ def main():
     try:
         print(f"[{time.strftime(TIME_FORMAT)}] Começando backup...")
 
-        # PRE_BACKUP
         if PRE_BACKUP:
+            # MARK: PRE_BACKUP
             print(f"[{time.strftime(TIME_FORMAT)}] Executando comando pré-backup...")
             print(" ".join(pre_backup_command))
             timings["pre_backup"] = time.time()
             output["pre_backup"]["text"] = run_command(pre_backup_command, env=env)
             output["pre_backup"]["status"] = "SUCESSO"
 
-        # UNLOCK
         # Boa prática de desbloquear o repositório no início de uma operação
+        # MARK: UNLOCK
         print(f"[{time.strftime(TIME_FORMAT)}] Desbloqueando repositório...")
         print(" ".join(unlock_command))
         timings["unlock"] = time.time()
         output["unlock"]["text"] = run_command(unlock_command, env=env)
         output["unlock"]["status"] = "SUCESSO"
 
-        # BACKUP
+        # MARK: BACKUP
         print(f"[{time.strftime(TIME_FORMAT)}] Realizando backup...")
         print(" ".join(backup_command))
         timings["backup"] = time.time()
         output["backup"]["text"] = run_command(backup_command, env=env)
         output["backup"]["status"] = "SUCESSO"
 
-        # FORGET
+        # MARK: FORGET
         print(f"[{time.strftime(TIME_FORMAT)}] Limpando snapshots antigas...")
         print(" ".join(forget_command))
         timings["forget"] = time.time()
         output["forget"]["text"] = run_command(forget_command, env=env)
         output["forget"]["status"] = "SUCESSO"
 
-        # CHECK
+        # MARK: CHECK
         print(f"[{time.strftime(TIME_FORMAT)}] Verificando integridade do repositório...")
         print(" ".join(check_command))
         timings["check"] = time.time()
@@ -270,6 +286,7 @@ def main():
 
     # Consegue estatísticas do repositório para serem exibidas na mensagem
     try:
+        # MARK: STATS
         timings["stats"] = time.time()
         print(f"[{time.strftime(TIME_FORMAT)}] Conseguindo estatísticas")
         print(" ".join(stats_command))
@@ -281,8 +298,8 @@ def main():
 
     # É necessário executar o comando pós-backup de maneira separada
     try:
-        # POST_BACKUP
         if POST_BACKUP:
+            # MARK: POST_BACKUP
             print(f"[{time.strftime(TIME_FORMAT)}] Executando comando pós-backup...")
             print(" ".join(post_backup_command))
             timings["post_backup"] = time.time()

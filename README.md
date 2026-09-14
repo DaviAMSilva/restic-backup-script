@@ -10,11 +10,11 @@ Esse é um script escrito em Python que eu uso para realizar o backup de meu sis
 
 A vantagem desse script comparado com utilizar restic diretamente é a integração com um Discord webhook para enviar mensagens de estatísticas de backup e notificações de avisos ou erros durante o processo de backup.
 
-Ainda sim é possível executar o script com o parâmetro `comandos` para imprimir os comando que o script irá utilizar para interagir com o repositório restic, permitindo o seu uso de maneira separada:
+Ainda sim é possível executar o script com o parâmetro `--comandos` para imprimir os comando que o script irá utilizar para interagir com o repositório restic, permitindo o seu uso de maneira separada:
 
 ```bash
 cd ~/restic
-venv/bin/python3 backup.py comandos
+venv/bin/python3 backup.py --comandos
 
 PRE_BACKUP:  mount /mnt/HDD
 UNLOCK:      restic unlock --repo /mnt/HDD/restic
@@ -24,6 +24,8 @@ CHECK:       restic check --repo /mnt/HDD/restic --read-data-subset=10%
 STATS:       restic stats --repo /mnt/HDD/restic --mode raw-data
 POST_BACKUP: umount /mnt/HDD
 ```
+
+
 
 ## Configurando
 
@@ -104,11 +106,16 @@ KEEP_TAG="keep"
 
 ### Manualmente
 
+O caminho do arquivo `.env` pode ser informado opcionalmente como primeiro parâmetro. Se esse parâmetro for omitido, o script procurará automaticamente pelo arquivo `.env` padrão.
+
 ```bash
 cd ~/restic
 
 # Diretamente:
 python3 backup.py
+
+# Usando um arquivo .env em outro caminho
+python3 backup.py /caminho/para/backup.env
 
 # Utilizando o ambiente virtual
 source venv/bin/activate
@@ -116,6 +123,9 @@ python3 backup.py
 
 # Ou, alternativamente:
 ~/restic/venv/bin/python3 backup.py
+
+# Usando um arquivo .env em outro caminho
+~/restic/venv/bin/python3 backup.py /caminho/para/backup.env
 ```
 
 ### Automaticamente, usando [cron](https://en.wikipedia.org/wiki/Cron)
