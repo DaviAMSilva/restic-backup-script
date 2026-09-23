@@ -39,14 +39,16 @@ try:
     DISCORD_WEBHOOK = os.getenv("DISCORD_WEBHOOK", "").strip()
     DISCORD_USER = os.getenv("DISCORD_USER", "").strip()
 
+    DISCORD_MESSAGE = os.getenv("DISCORD_MESSAGE", "Backup Restic").strip()
+
     BACKUP_REPO = os.getenv("BACKUP_REPO", "").strip()
     INCLUDE_LIST = os.getenv("INCLUDE_LIST", "").strip()
     EXCLUDE_LIST = os.getenv("EXCLUDE_LIST", "").strip()
 
     # Não é uma solução perfeita, mas funciona na maior parte
     BACKUP_EXTRA_ARGS = os.getenv("BACKUP_EXTRA_ARGS", "").strip().split(" ")
-    FORGET_EXTRA_ARGS = os.getenv("FORGET_EXTRA_ARGS", "").strip().split(" ")
     CHECK_EXTRA_ARGS = os.getenv("CHECK_EXTRA_ARGS", "").strip().split(" ")
+    FORGET_EXTRA_ARGS = os.getenv("FORGET_EXTRA_ARGS", "").strip().split(" ")
     STATS_EXTRA_ARGS = os.getenv("STATS_EXTRA_ARGS", "").strip().split(" ")
 
     PRE_BACKUP = os.getenv("PRE_BACKUP", "").strip()
@@ -60,7 +62,7 @@ try:
     KEEP_TAG = os.getenv("KEEP_TAG", "").strip()
 except Exception:
     print(f"[{time.strftime(TIME_FORMAT)}] Algo deu errado com as variáveis de ambiente", file=sys.stderr)
-    exit(1)
+    sys.exit(1)
 
 
 
@@ -74,7 +76,7 @@ def send_to_discord(timings, output, stats_output):
 
 
 
-    embed_info = DiscordEmbed(title="Informações", color=COLORS["SUCESSO"])
+    embed_info = DiscordEmbed(title=DISCORD_MESSAGE, color=COLORS["SUCESSO"])
     embed_info.set_author(name=WEBHOOK_NAME, url="https://restic.net/", icon_url="https://restic.readthedocs.io/en/latest/_static/logo.png")
     embed_info.add_embed_field(name="Início", value=time.strftime(TIME_FORMAT, time.localtime(timings['start'])))
     embed_info.add_embed_field(name="Fim", value=time.strftime(TIME_FORMAT, time.localtime(timings['end'])))
@@ -89,8 +91,8 @@ def send_to_discord(timings, output, stats_output):
         (output["pre_backup"]["status"] == "SUCESSO" or output["pre_backup"]["status"] == "INEXISTENTE") and
         output["unlock"]["status"] == "SUCESSO" and
         output["backup"]["status"] == "SUCESSO" and
-        output["forget"]["status"] == "SUCESSO" and
         output["check"]["status"] == "SUCESSO" and
+        output["forget"]["status"] == "SUCESSO" and
         (output["post_backup"]["status"] == "SUCESSO" or output["post_backup"]["status"] == "INEXISTENTE")
     )):
         webhook.set_content(f"Chamando {DISCORD_USER} para investigar!!!")
@@ -106,15 +108,15 @@ def send_to_discord(timings, output, stats_output):
 
 
 
-    for comando in output.keys():
-        if output[comando]["status"] != "SUCESSO" and output[comando]["status"] != "INEXISTENTE":
-            embed = DiscordEmbed(title=f"Comando 'restic {comando}' finalizado como {output[comando]['status']}", color=COLORS[output[comando]['status']])
+    for key, value in output.items():
+        if output[key]["status"] != "SUCESSO" and output[key]["status"] != "INEXISTENTE":
+            embed = DiscordEmbed(title=f"Comando 'restic {key}' finalizado como {output[key]['status']}", color=COLORS[output[key]['status']])
             embed.set_author(name=WEBHOOK_NAME, url="https://restic.net/", icon_url="https://restic.readthedocs.io/en/latest/_static/logo.png")
 
-            embed.set_description("```" + "\n" + " ".join(output[comando]["command"]) + "\n" + output[comando]["text"]["stdout"][:1024] + "\n" + output[comando]["text"]["stderr"][:1024] + "```")
+            embed.set_description("```" + "\n" + " ".join(output[key]["command"]) + "\n" + output[key]["text"]["stdout"][:1024] + "\n" + output[key]["text"]["stderr"][:1024] + "```")
 
-            if timings[comando]:
-                embed.set_timestamp(timings[comando])
+            if timings[key]:
+                embed.set_timestamp(timings[key])
 
             webhook.add_embed(embed)
 
@@ -189,8 +191,8 @@ def main():
         print("PRE_BACKUP:  " + " ".join(pre_backup_command))
         print("UNLOCK:      " + " ".join(unlock_command))
         print("BACKUP:      " + " ".join(backup_command))
-        print("FORGET:      " + " ".join(forget_command))
         print("CHECK:       " + " ".join(check_command))
+        print("FORGET:      " + " ".join(forget_command))
         print("STATS:       " + " ".join(stats_command))
         print("POST_BACKUP: " + " ".join(post_backup_command))
 
@@ -202,8 +204,8 @@ def main():
         "pre_backup": {"status": "INEXISTENTE", "command": pre_backup_command, "text": { "stdout": "", "stderr": ""}},
         "unlock": {"status": "IGNORADO", "command": unlock_command, "text": { "stdout": "", "stderr": ""}},
         "backup": {"status": "IGNORADO", "command": backup_command, "text": { "stdout": "", "stderr": ""}},
-        "forget": {"status": "IGNORADO", "command": forget_command, "text": { "stdout": "", "stderr": ""}},
         "check": {"status": "IGNORADO", "command": check_command, "text": { "stdout": "", "stderr": ""}},
+        "forget": {"status": "IGNORADO", "command": forget_command, "text": { "stdout": "", "stderr": ""}},
         "post_backup": {"status": "INEXISTENTE", "command": post_backup_command, "text": { "stdout": "", "stderr": ""}},
     }
 
@@ -212,8 +214,8 @@ def main():
         "pre_backup": None,
         "unlock": None,
         "backup": None,
-        "forget": None,
         "check": None,
+        "forget": None,
         "stats": None,
         "post_backup": None,
         "end": None,
@@ -258,19 +260,19 @@ def main():
         output["backup"]["text"] = run_command(backup_command, env=env)
         output["backup"]["status"] = "SUCESSO"
 
-        # MARK: FORGET
-        print(f"[{time.strftime(TIME_FORMAT)}] Limpando snapshots antigas...")
-        print(" ".join(forget_command))
-        timings["forget"] = time.time()
-        output["forget"]["text"] = run_command(forget_command, env=env)
-        output["forget"]["status"] = "SUCESSO"
-
         # MARK: CHECK
         print(f"[{time.strftime(TIME_FORMAT)}] Verificando integridade do repositório...")
         print(" ".join(check_command))
         timings["check"] = time.time()
         output["check"]["text"] = run_command(check_command, env=env)
         output["check"]["status"] = "SUCESSO"
+
+        # MARK: FORGET
+        print(f"[{time.strftime(TIME_FORMAT)}] Limpando snapshots antigas...")
+        print(" ".join(forget_command))
+        timings["forget"] = time.time()
+        output["forget"]["text"] = run_command(forget_command, env=env)
+        output["forget"]["status"] = "SUCESSO"
     except subprocess.CalledProcessError as e:
         e_output = {"stdout": e.stdout, "stderr": e.stderr}
         e_type = e.cmd[1]
