@@ -25,8 +25,6 @@ STATS:       restic stats --repo /mnt/HDD/restic --mode raw-data
 POST_BACKUP: umount /mnt/HDD
 ```
 
-
-
 ## Configurando
 
 Baixe o script:
@@ -76,20 +74,27 @@ RESTIC_PASSWORD="senha123"
 DISCORD_WEBHOOK="https://discord.com/api/webhooks/██████████/██████████"
 DISCORD_USER="<@██████████████████>"
 
+# Configurações da mensagem no Discord
+DISCORD_AUTHOR="Restic"
+DISCORD_TITLE="Backup Restic"
+DISCORD_MESSAGE="Backup Restic Concluído"
+DISCORD_LINK="https://restic.net"
+DISCORD_ICON="https://restic.readthedocs.io/en/latest/_static/logo.png"
+
 # Local do repositório restic
 BACKUP_REPO="/mnt/HDD/restic"
 INCLUDE_LIST="/home/USER/restic/include_list.txt"
 EXCLUDE_LIST="/home/USER/restic/exclude_list.txt"
 
 # Argumentos extras para os comandos do restic
-BACKUP_EXTRA_ARGS="--exclude-caches --tag python"
-FORGET_EXTRA_ARGS=""
-CHECK_EXTRA_ARGS="--read-data-subset=10%"
+BACKUP_EXTRA_ARGS="--exclude-caches --compression auto"
+CHECK_EXTRA_ARGS="--read-data-subset=5%"
+FORGET_EXTRA_ARGS="--prune"
 STATS_EXTRA_ARGS="--mode raw-data"
 
-# Comando executados antes e depois do backup
-PRE_BACKUP="mount /mnt/HDD"
-POST_BACKUP="umount /mnt/HDD"
+# Comandos executados antes e depois do backup
+PRE_BACKUP=""
+POST_BACKUP=""
 
 # Parâmetros de retenção
 KEEP_LAST="10"
