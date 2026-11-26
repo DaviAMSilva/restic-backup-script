@@ -133,27 +133,26 @@ def run_command(command, env=None):
     stdout_lines = []
     stderr_lines = []
 
-    process = subprocess.Popen(" ".join(command), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, shell=True, env=env)
+    with subprocess.Popen(" ".join(command), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, shell=True, env=env) as process:
+        assert process.stdout
+        assert process.stderr
 
-    assert process.stdout
-    assert process.stderr
+        for stdout_line in iter(process.stdout.readline, ""):
+            print(stdout_line, end="")
+            stdout_lines.append(stdout_line)
 
-    for stdout_line in iter(process.stdout.readline, ""):
-        print(stdout_line, end="")
-        stdout_lines.append(stdout_line)
+        for stderr_line in iter(process.stderr.readline, ""):
+            print(stderr_line, end="")
+            stderr_lines.append(stderr_line)
 
-    for stderr_line in iter(process.stderr.readline, ""):
-        print(stderr_line, end="")
-        stderr_lines.append(stderr_line)
+        process.stdout.close()
+        process.stderr.close()
+        return_code = process.wait()
 
-    process.stdout.close()
-    process.stderr.close()
-    return_code = process.wait()
+        if return_code != 0:
+            raise subprocess.CalledProcessError(return_code, command, output="".join(stdout_lines), stderr="".join(stderr_lines))
 
-    if return_code != 0:
-        raise subprocess.CalledProcessError(return_code, command, output="".join(stdout_lines), stderr="".join(stderr_lines))
-
-    return {"stdout": "\n".join(stdout_lines), "stderr": "\n".join(stderr_lines)}
+        return {"stdout": "\n".join(stdout_lines), "stderr": "\n".join(stderr_lines)}
 
 
 
