@@ -16,7 +16,6 @@ args = parser.parse_args()
 
 
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
-WEBHOOK_NAME = "Restic Backup"
 COLORS = {
     "SUCESSO": "00ff00",
     "AVISO": "ffff00",
@@ -39,7 +38,11 @@ try:
     DISCORD_WEBHOOK = os.getenv("DISCORD_WEBHOOK", "").strip()
     DISCORD_USER = os.getenv("DISCORD_USER", "").strip()
 
-    DISCORD_MESSAGE = os.getenv("DISCORD_MESSAGE", "Backup Restic").strip()
+    DISCORD_AUTHOR = os.getenv("DISCORD_AUTHOR", "Restic").strip()
+    DISCORD_TITLE = os.getenv("DISCORD_TITLE", "Backup Restic").strip()
+    DISCORD_MESSAGE = os.getenv("DISCORD_MESSAGE", "Backup Restic Concluído").strip()
+    DISCORD_LINK = os.getenv("DISCORD_LINK", "https://restic.net").strip()
+    DISCORD_ICON = os.getenv("DISCORD_ICON", "https://restic.readthedocs.io/en/latest/_static/logo.png").strip()
 
     BACKUP_REPO = os.getenv("BACKUP_REPO", "").strip()
     INCLUDE_LIST = os.getenv("INCLUDE_LIST", "").strip()
@@ -72,12 +75,12 @@ except Exception:
 def send_to_discord(timings, output, stats_output):
     duration = str(timedelta(seconds=timings["end"] - timings["start"]))
 
-    webhook = DiscordWebhook(url=DISCORD_WEBHOOK, title=WEBHOOK_NAME)
+    webhook = DiscordWebhook(url=DISCORD_WEBHOOK, title=DISCORD_TITLE)
 
 
 
     embed_info = DiscordEmbed(title=DISCORD_MESSAGE, color=COLORS["SUCESSO"])
-    embed_info.set_author(name=WEBHOOK_NAME, url="https://restic.net/", icon_url="https://restic.readthedocs.io/en/latest/_static/logo.png")
+    embed_info.set_author(name=DISCORD_AUTHOR, url=DISCORD_LINK, icon_url=DISCORD_ICON)
     embed_info.add_embed_field(name="Início", value=time.strftime(TIME_FORMAT, time.localtime(timings['start'])))
     embed_info.add_embed_field(name="Fim", value=time.strftime(TIME_FORMAT, time.localtime(timings['end'])))
     embed_info.add_embed_field(name="Duração", value=f"{duration}")
@@ -108,10 +111,10 @@ def send_to_discord(timings, output, stats_output):
 
 
 
-    for key, value in output.items():
+    for key in output.keys():
         if output[key]["status"] != "SUCESSO" and output[key]["status"] != "INEXISTENTE":
             embed = DiscordEmbed(title=f"Comando 'restic {key}' finalizado como {output[key]['status']}", color=COLORS[output[key]['status']])
-            embed.set_author(name=WEBHOOK_NAME, url="https://restic.net/", icon_url="https://restic.readthedocs.io/en/latest/_static/logo.png")
+            embed.set_author(name=DISCORD_AUTHOR, url=DISCORD_LINK, icon_url=DISCORD_ICON)
 
             embed.set_description("```" + "\n" + " ".join(output[key]["command"]) + "\n" + output[key]["text"]["stdout"][:1024] + "\n" + output[key]["text"]["stderr"][:1024] + "```")
 
