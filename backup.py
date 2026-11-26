@@ -170,15 +170,18 @@ def main():
         "--exclude-file", EXCLUDE_LIST,
     ] + BACKUP_EXTRA_ARGS
 
-    forget_command = [
-        "restic", "forget", "--repo", BACKUP_REPO,
-        "--keep-last", str(KEEP_LAST),
-        "--keep-daily", str(KEEP_DAILY),
-        "--keep-weekly", str(KEEP_WEEKLY),
-        "--keep-monthly", str(KEEP_MONTHLY),
-        "--keep-yearly", str(KEEP_YEARLY),
-        "--keep-tag", KEEP_TAG,
-        "--prune"
+    forget_command = ["restic", "forget", "--repo", BACKUP_REPO] + [
+        arg
+        for flag, value in (
+            ("--keep-last", KEEP_LAST),
+            ("--keep-daily", KEEP_DAILY),
+            ("--keep-weekly", KEEP_WEEKLY),
+            ("--keep-monthly", KEEP_MONTHLY),
+            ("--keep-yearly", KEEP_YEARLY),
+            ("--keep-tag", KEEP_TAG),
+        )
+        if value
+        for arg in (flag, value)
     ] + FORGET_EXTRA_ARGS
 
     check_command = ["restic", "check", "--repo", BACKUP_REPO] + CHECK_EXTRA_ARGS
