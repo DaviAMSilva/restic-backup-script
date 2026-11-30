@@ -16,13 +16,13 @@ Ainda sim é possível executar o script com o parâmetro `--comandos` para impr
 cd ~/restic
 venv/bin/python3 backup.py --comandos
 
-PRE_BACKUP:  mount /mnt/HDD
+PRE_BACKUP:  
 UNLOCK:      restic unlock --repo /mnt/HDD/restic
-BACKUP:      restic backup --repo /mnt/HDD/restic --files-from /home/USER/restic/include_list.txt --exclude-file /home/USER/restic/exclude_list.txt --exclude-caches --tag python
-FORGET:      restic forget --repo /mnt/HDD/restic --keep-last 10 --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --keep-yearly 1 --keep-tag keep --prune
-CHECK:       restic check --repo /mnt/HDD/restic --read-data-subset=10%
+BACKUP:      restic backup --repo /mnt/HDD/restic --files-from /home/USER/restic/include_list.txt --exclude-file /home/USER/restic/exclude_list.txt --exclude-caches --compression auto --tag python
+CHECK:       restic check --repo /mnt/HDD/restic --read-data-subset=5%
+FORGET:      restic forget --repo /mnt/HDD/restic --keep-last 10 --keep-hourly 24 --keep-daily 7 --keep-weekly 4 --keep-monthly 12 --keep-yearly 1 --keep-tag keep --prune
 STATS:       restic stats --repo /mnt/HDD/restic --mode raw-data
-POST_BACKUP: umount /mnt/HDD
+POST_BACKUP: 
 ```
 
 ## Configurando

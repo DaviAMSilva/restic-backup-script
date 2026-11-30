@@ -58,6 +58,7 @@ try:
     POST_BACKUP = os.getenv("POST_BACKUP", "").strip()
 
     KEEP_LAST = os.getenv("KEEP_LAST", "").strip()
+    KEEP_HOURLY = os.getenv("KEEP_HOURLY", "").strip()
     KEEP_DAILY = os.getenv("KEEP_DAILY", "").strip()
     KEEP_WEEKLY = os.getenv("KEEP_WEEKLY", "").strip()
     KEEP_MONTHLY = os.getenv("KEEP_MONTHLY", "").strip()
@@ -173,6 +174,7 @@ def main():
         arg
         for flag, value in (
             ("--keep-last", KEEP_LAST),
+            ("--keep-hourly", KEEP_HOURLY),
             ("--keep-daily", KEEP_DAILY),
             ("--keep-weekly", KEEP_WEEKLY),
             ("--keep-monthly", KEEP_MONTHLY),
